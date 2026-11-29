@@ -1,0 +1,98 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: SurplusSync Serverless Backend - AWS Lambda, DynamoDB, API Gateway, SNS
+
+Globals:
+  Function:
+    Timeout: 10
+    MemorySize: 256
+    Runtime: python3.11
+  Api:
+    Cors:
+      AllowMethods: "'GET,POST,PATCH,PUT,DELETE,OPTIONS'"
+      AllowHeaders: "'Content-Type,Authorization,X-Requested-With'"
+      AllowOrigin: "'*'"
+
+Resources:
+  # DynamoDB Table
+  DonationsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: SurplusSyncDonations
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: donation_id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: donation_id
+          KeyType: HASH
+
+  # SNS Topic for Food Rescue Notifications
+  DonationAlertsTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: SurplusSync-Donation-Alerts
+      DisplayName: SurplusSync New Food Alerts
+
+  # Main API Handler Lambda Function
+  SurplusSyncFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: .
+      Handler: lambda_function.lambda_handler
+      Environment:
+        Variables:
+          DYNAMODB_TABLE: !Ref DonationsTable
+          SNS_TOPIC_ARN: !Ref DonationAlertsTopic
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref DonationsTable
+        - SNSPublishMessagePolicy:
+            TopicName: !GetAtt DonationAlertsTopic.TopicName
+      Events:
+        GetAllDonations:
+          Type: Api
+          Properties:
+            Path: /donations
+            Method: GET
+        CreateDonation:
+          Type: Api
+          Properties:
+            Path: /donations
+            Method: POST
+        GetDonationById:
+          Type: Api
+          Properties:
+            Path: /donations/{id}
+            Method: GET
+        ClaimDonation:
+          Type: Api
+          Properties:
+            Path: /donations/{id}/claim
+            Method: ANY
+        UpdateStatus:
+          Type: Api
+          Properties:
+            Path: /donations/{id}/status
+            Method: ANY
+        GetMetrics:
+          Type: Api
+          Properties:
+            Path: /metrics
+            Method: GET
+        HealthCheck:
+          Type: Api
+          Properties:
+            Path: /health
+            Method: GET
+
+Outputs:
+  ApiUrl:
+    Description: "API Gateway Base URL for SurplusSync Frontend"
+    Value: !Sub "https://${ServerlessRestApi}.execute-api.${AWS::Region}.amazonaws.com/Prod"
+  DynamoDBTableName:
+    Description: "DynamoDB Table Name"
+    Value: !Ref DonationsTable
+  SnsTopicArn:
+    Description: "SNS Alerts Topic ARN"
+    Value: !Ref DonationAlertsTopic

@@ -1,0 +1,6 @@
+__pycache__/
+*.py[cod]
+*$py.class
+local_donations_db.json
+.aws-sam/
+.env
