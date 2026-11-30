@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SurplusSync — Smart Food Rescue Network</title>
+    <!-- Google Fonts for sleek typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <!-- Notification Toast Container -->
+    <div id="toastContainer" class="toast-container"></div>
+
+    <!-- Navigation Bar -->
+    <header class="navbar">
+        <div class="nav-container">
+            <div class="brand">
+                <div class="brand-icon">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 2a10 10 0 0 1 10 10c0 5.523-4.477 10-10 10S2 17.523 2 12A10 10 0 0 1 12 2z"/>
+                        <path d="M8 14s1.5 2 4 2 4-2 4-2"/>
+                        <line x1="9" y1="9" x2="9.01" y2="9"/>
+                        <line x1="15" y1="9" x2="15.01" y2="9"/>
+                    </svg>
+                </div>
+                <div>
+                    <span class="brand-title">Surplus<span class="highlight">Sync</span></span>
+                    <span class="brand-badge">Food Rescue Network</span>
+                </div>
+            </div>
+
+            <!-- Navigation Tabs -->
+            <nav class="nav-links">
+                <button class="nav-btn active" data-tab="tab-explore">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+                    Browse Donations
+                </button>
+                <button class="nav-btn" data-tab="tab-donate">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="16"></line><line x1="8" y1="12" x2="16" y2="12"></line></svg>
+                    Donate Food
+                </button>
+                <button class="nav-btn" data-tab="tab-claims">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+                    Claimed & Rescues
+                </button>
+                <button class="nav-btn" data-tab="tab-impact">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
+                    Impact Stats
+                </button>
+            </nav>
+
+            <!-- Status Indicator -->
+            <div class="nav-status">
+                <span id="backendStatusPill" class="status-pill status-checking">
+                    <span class="status-dot"></span>
+                    <span id="backendStatusText">Connecting...</span>
+                </span>
+            </div>
+        </div>
+    </header>
+
+    <main class="main-content">
+        <!-- Hero Section -->
+        <section class="hero-section">
+            <div class="hero-content">
+                <span class="hero-eyebrow">🌱 Saving Food • Feeding Lives • Connecting Communities</span>
+                <h1 class="hero-title">Bridging Surplus Food to Those in Need in Real-Time</h1>
+                <p class="hero-desc">Connecting restaurants, cafeterias, and event organizers directly with local NGOs and food banks before good food goes to waste.</p>
+            </div>
+
+            <!-- Quick Metrics Grid -->
+            <div class="metrics-grid">
+                <div class="metric-card">
+                    <div class="metric-icon icon-meals">🍲</div>
+                    <div class="metric-info">
+                        <span class="metric-number" id="metricMealsRescued">0</span>
+                        <span class="metric-label">Meals Rescued</span>
+                    </div>
+                </div>
+
+                <div class="metric-card">
+                    <div class="metric-icon icon-available">📦</div>
+                    <div class="metric-info">
+                        <span class="metric-number" id="metricActiveDonations">0</span>
+                        <span class="metric-label">Active Listings</span>
+                    </div>
+                </div>
+
+                <div class="metric-card">
+                    <div class="metric-icon icon-co2">🌍</div>
+                    <div class="metric-info">
+                        <span class="metric-number" id="metricCo2Saved">0 kg</span>
+                        <span class="metric-label">CO₂ Prevented</span>
+                    </div>
+                </div>
+
+                <div class="metric-card">
+                    <div class="metric-icon icon-completed">🤝</div>
+                    <div class="metric-info">
+                        <span class="metric-number" id="metricCompletedRescues">0</span>
+                        <span class="metric-label">Completed Deliveries</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 1: BROWSE DONATIONS ==================== -->
+        <section id="tab-explore" class="tab-pane active">
+            <div class="section-header">
+                <div>
+                    <h2 class="section-title">Available Food Donations</h2>
+                    <p class="section-subtitle">Real-time listings ready for immediate pickup by registered NGOs.</p>
+                </div>
+                <button class="btn btn-secondary btn-sm" id="btnRefreshDonations">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6"></path><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
+                    Refresh
+                </button>
+            </div>
+
+            <!-- Search and Category Filters -->
+            <div class="filter-bar">
+                <div class="search-box">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                    <input type="text" id="searchInput" placeholder="Search by food name, location, or donor...">
+                </div>
+
+                <div class="filter-chips">
+                    <button class="chip active" data-category="all">All Items</button>
+                    <button class="chip" data-category="Cooked Meals">🍲 Cooked Meals</button>
+                    <button class="chip" data-category="Bakery">🥖 Bakery & Pastries</button>
+                    <button class="chip" data-category="Produce">🥦 Fresh Produce</button>
+                    <button class="chip" data-category="Packaged">🥫 Packaged/Dairy</button>
+                </div>
+            </div>
+
+            <!-- Cards Grid -->
+            <div id="donationsGrid" class="cards-grid">
+                <!-- Dynamically loaded cards -->
+            </div>
+
+            <!-- Empty State -->
+            <div id="emptyState" class="empty-state hidden">
+                <div class="empty-icon">🍃</div>
+                <h3>No active food donations right now</h3>
+                <p>All current surplus food has been rescued! Or be the first to list a new surplus donation.</p>
+                <button class="btn btn-primary" onclick="switchTab('tab-donate')">Donate Food Now</button>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 2: DONATE FOOD ==================== -->
+        <section id="tab-donate" class="tab-pane">
+            <div class="donate-container">
+                <div class="donate-form-card">
+                    <div class="card-header">
+                        <h2>List Surplus Food</h2>
+                        <p>Fill out the details below. Nearby NGOs and shelters will be notified instantly.</p>
+                    </div>
+
+                    <form id="donationForm">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="donorName">Donor / Organization Name <span class="required">*</span></label>
+                                <input type="text" id="donorName" placeholder="e.g. Skyline Bakery, Campus Cafeteria" required>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="foodName">Food Item Name <span class="required">*</span></label>
+                                <input type="text" id="foodName" placeholder="e.g. Steamed Rice, Fresh Rolls, Sandwiches" required>
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="foodCategory">Category <span class="required">*</span></label>
+                                <select id="foodCategory" required>
+                                    <option value="Cooked Meals">🍲 Cooked Meals</option>
+                                    <option value="Bakery">🥖 Bakery & Pastries</option>
+                                    <option value="Produce">🥦 Fresh Fruits & Vegetables</option>
+                                    <option value="Packaged">🥫 Packaged & Dairy Foods</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="quantity">Quantity (Approx Meals / Portions) <span class="required">*</span></label>
+                                <input type="number" id="quantity" min="1" max="10000" placeholder="e.g. 35" required>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="location">Pickup Location & Instructions <span class="required">*</span></label>
+                            <input type="text" id="location" placeholder="e.g. North Campus Dining Hall, Gate 3, Building B" required>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="expiryTime">Pickup Expiry Time (Best Before) <span class="required">*</span></label>
+                                <input type="datetime-local" id="expiryTime" required>
+                                <span class="form-hint">Set a realistic time when the food must be collected.</span>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="donorPhone">Contact Phone / Note (Optional)</label>
+                                <input type="text" id="donorPhone" placeholder="e.g. +91 98765 43210 (Kitchen Incharge)">
+                            </div>
+                        </div>
+
+                        <div class="form-actions">
+                            <button type="submit" id="btnSubmitDonation" class="btn btn-primary btn-block">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+                                <span>Publish Surplus Food</span>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Preview / Guidelines Sidebar -->
+                <div class="donate-sidebar">
+                    <div class="info-card">
+                        <h3>Safe Donation Standards</h3>
+                        <ul class="guidelines-list">
+                            <li>Ensure cooked food has been maintained at safe food temperatures.</li>
+                            <li>Package in clean, food-grade disposable containers or foils.</li>
+                            <li>List the donation at least 2–3 hours before required pickup.</li>
+                            <li>Include accurate dietary notes (e.g. Vegetarian, Gluten-Free) if known.</li>
+                        </ul>
+                    </div>
+
+                    <div class="info-card highlight-card">
+                        <div class="card-badge">⚡ Instant Dispatch</div>
+                        <h4>Connected to AWS Backend</h4>
+                        <p>Donations are committed atomically to DynamoDB and trigger notifications to accredited food rescue volunteers.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 3: CLAIMED & RESCUES ==================== -->
+        <section id="tab-claims" class="tab-pane">
+            <div class="section-header">
+                <div>
+                    <h2 class="section-title">Active Rescues & Claimed Food</h2>
+                    <p class="section-subtitle">Food packages currently being picked up or delivered by rescue partners.</p>
+                </div>
+            </div>
+
+            <div id="claimsGrid" class="cards-grid">
+                <!-- Dynamically populated -->
+            </div>
+
+            <div id="claimsEmptyState" class="empty-state hidden">
+                <div class="empty-icon">🤝</div>
+                <h3>No active rescues currently in progress</h3>
+                <p>Browse available food donations and claim them on behalf of your NGO.</p>
+                <button class="btn btn-secondary" onclick="switchTab('tab-explore')">Go to Available Donations</button>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 4: IMPACT STATS ==================== -->
+        <section id="tab-impact" class="tab-pane">
+            <div class="impact-container">
+                <div class="section-header">
+                    <div>
+                        <h2 class="section-title">Community Food Waste Intelligence</h2>
+                        <p class="section-subtitle">Real-time metrics on waste diversion, hunger alleviation, and carbon savings.</p>
+                    </div>
+                </div>
+
+                <div class="impact-metrics-row">
+                    <div class="impact-card">
+                        <span class="impact-card-title">Hunger Alleviated</span>
+                        <div class="impact-card-val" id="impactMeals">0</div>
+                        <span class="impact-card-sub">Meals provided to local communities</span>
+                    </div>
+                    <div class="impact-card">
+                        <span class="impact-card-title">Landfill Waste Diverted</span>
+                        <div class="impact-card-val" id="impactWasteKg">0 kg</div>
+                        <span class="impact-card-sub">Estimated solid food weight salvaged</span>
+                    </div>
+                    <div class="impact-card">
+                        <span class="impact-card-title">GHG Emissions Prevented</span>
+                        <div class="impact-card-val" id="impactCo2">0 kg</div>
+                        <span class="impact-card-sub">CO₂ equivalent emissions saved</span>
+                    </div>
+                    <div class="impact-card">
+                        <span class="impact-card-title">Community Value Generated</span>
+                        <div class="impact-card-val" id="impactValue">₹0</div>
+                        <span class="impact-card-sub">Calculated cost savings for recipient shelters</span>
+                    </div>
+                </div>
+
+                <div class="architecture-card">
+                    <h3>🚀 AWS Serverless System Architecture</h3>
+                    <div class="arch-diagram">
+                        <div class="arch-node">
+                            <span class="node-icon">💻</span>
+                            <span class="node-label">Frontend (Netlify)</span>
+                        </div>
+                        <div class="arch-arrow">➔</div>
+                        <div class="arch-node">
+                            <span class="node-icon">🚪</span>
+                            <span class="node-label">API Gateway</span>
+                        </div>
+                        <div class="arch-arrow">➔</div>
+                        <div class="arch-node">
+                            <span class="node-icon">⚡</span>
+                            <span class="node-label">AWS Lambda (Python)</span>
+                        </div>
+                        <div class="arch-arrow">➔</div>
+                        <div class="arch-node">
+                            <span class="node-icon">🗄️</span>
+                            <span class="node-label">Amazon DynamoDB</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Claim Modal -->
+    <div id="claimModal" class="modal-backdrop hidden">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3 id="modalFoodTitle">Claim Food Donation</h3>
+                <button class="modal-close" onclick="closeClaimModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p id="modalFoodDetails" class="modal-details"></p>
+
+                <div class="form-group">
+                    <label for="claimingNgoName">Your Organization / NGO Name <span class="required">*</span></label>
+                    <select id="claimingNgoName" class="modal-select">
+                        <option value="Helping Hands Food Bank">Helping Hands Food Bank</option>
+                        <option value="Robin Hood Army Volunteer">Robin Hood Army Volunteer</option>
+                        <option value="City Community Shelter">City Community Shelter</option>
+                        <option value="Hope Care Foundation">Hope Care Foundation</option>
+                        <option value="Other Verified NGO">Other Verified NGO</option>
+                    </select>
+                </div>
+
+                <div class="form-group" id="customNgoGroup" style="display: none;">
+                    <label for="customNgoInput">Specify NGO Name</label>
+                    <input type="text" id="customNgoInput" placeholder="Enter NGO Name">
+                </div>
+
+                <p class="modal-note">⚠️ By claiming, you commit to dispatching a volunteer to collect this food before the deadline.</p>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeClaimModal()">Cancel</button>
+                <button id="btnConfirmClaim" class="btn btn-primary">Confirm & Claim</button>
+            </div>
+        </div>
+    </div>
+
+    <footer class="footer">
+        <p>SurplusSync © 2026 — Smart Food Rescue Network • AWS Hackathon Project</p>
+    </footer>
+
+    <script src="app.js"></script>
+</body>
+</html>

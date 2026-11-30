@@ -1,11 +1,11 @@
 """
-SurplusSync Local Backend Server
-Runs using standard Python 3 (no third-party dependencies required!)
-Mirrors the AWS Lambda & DynamoDB REST API endpoints with full CORS support.
+SurplusSync Full-Stack Local Server (Backend APIs + Modern Frontend)
+Zero dependencies required (Pure Python 3 standard library).
 """
 
 import http.server
 import json
+import mimetypes
 import os
 import socketserver
 import uuid
@@ -13,7 +13,8 @@ from datetime import datetime
 from urllib.parse import urlparse
 
 PORT = 5000
-DB_FILE = os.path.join(os.path.dirname(__file__), "local_donations_db.json")
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DB_FILE = os.path.join(BASE_DIR, "local_donations_db.json")
 
 
 def load_donations():
@@ -46,6 +47,28 @@ class SurplusSyncHandler(http.server.BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def _serve_file(self, rel_path, default_content_type="text/plain"):
+        filepath = os.path.join(BASE_DIR, rel_path)
+        if not os.path.exists(filepath) or not os.path.isfile(filepath):
+            self._send_json(404, {"error": f"File {rel_path} not found"})
+            return
+
+        content_type, _ = mimetypes.guess_type(filepath)
+        if not content_type:
+            content_type = default_content_type
+
+        try:
+            with open(filepath, "rb") as f:
+                content = f.read()
+            self.send_response(200)
+            self.send_header("Content-Type", content_type)
+            self.send_header("Content-Length", str(len(content)))
+            self._send_cors_headers()
+            self.end_headers()
+            self.wfile.write(content)
+        except Exception as e:
+            self._send_json(500, {"error": str(e)})
+
     def do_OPTIONS(self):
         self.send_response(200)
         self._send_cors_headers()
@@ -56,10 +79,21 @@ class SurplusSyncHandler(http.server.BaseHTTPRequestHandler):
         path = parsed.path.rstrip("/")
         segments = [s for s in path.split("/") if s]
 
-        if not segments or segments[0] == "health":
+        # 1. Frontend Web App Static File Serving
+        if not segments or path == "" or path == "/":
+            self._serve_file("index.html", "text/html")
+            return
+
+        if len(segments) == 1 and segments[0] in ["index.html", "style.css", "app.js", "favicon.ico"]:
+            self._serve_file(segments[0])
+            return
+
+        # 2. Health Endpoint
+        if segments[0] == "health":
             self._send_json(200, {"status": "healthy", "service": "SurplusSync Local Backend"})
             return
 
+        # 3. Donations Endpoints
         if segments[0] == "donations":
             donations = load_donations()
             if len(segments) == 1:
@@ -76,6 +110,7 @@ class SurplusSyncHandler(http.server.BaseHTTPRequestHandler):
                     self._send_json(404, {"error": "Donation not found"})
                 return
 
+        # 4. Metrics Endpoint
         if segments[0] == "metrics":
             donations = load_donations()
             completed = [d for d in donations if d.get("status") == "DELIVERED"]
@@ -106,11 +141,12 @@ class SurplusSyncHandler(http.server.BaseHTTPRequestHandler):
             except Exception:
                 body = {}
 
-        if segments[0] == "donations":
+        if segments and segments[0] == "donations":
             if len(segments) == 1:
                 # Create donation
                 donor_name = body.get("donor_name", "").strip()
                 food_name = body.get("food_name", "").strip()
+                category = body.get("category", "Cooked Meals").strip()
                 location = body.get("location", "").strip()
                 quantity = body.get("quantity")
                 expiry_time = body.get("expiry_time", "").strip()
@@ -131,6 +167,7 @@ class SurplusSyncHandler(http.server.BaseHTTPRequestHandler):
                     "donation_id": str(uuid.uuid4()),
                     "donor_name": donor_name,
                     "food_name": food_name,
+                    "category": category,
                     "quantity": quantity,
                     "location": location,
                     "expiry_time": expiry_time,
@@ -171,7 +208,6 @@ class SurplusSyncHandler(http.server.BaseHTTPRequestHandler):
         self._send_json(404, {"error": "Not Found"})
 
     def do_PATCH(self):
-        # Support PATCH /donations/{id}/claim and /donations/{id}/status
         self.do_POST()
 
     def do_PUT(self):
@@ -179,13 +215,14 @@ class SurplusSyncHandler(http.server.BaseHTTPRequestHandler):
 
 
 def run():
-    # Pre-populate with sample data if db is empty
+    # Pre-populate sample donations if empty
     if not os.path.exists(DB_FILE) or len(load_donations()) == 0:
         samples = [
             {
                 "donation_id": "demo-1",
                 "donor_name": "Sunrise Bakery",
                 "food_name": "Fresh Bread & Bagels",
+                "category": "Bakery",
                 "quantity": 25,
                 "location": "Downtown Community Center",
                 "expiry_time": "2026-12-05T18:00:00.000Z",
@@ -197,23 +234,39 @@ def run():
                 "donation_id": "demo-2",
                 "donor_name": "Campus Dining Hall",
                 "food_name": "Cooked Rice & Lentil Curry",
+                "category": "Cooked Meals",
                 "quantity": 50,
                 "location": "North Campus Gate 3",
-                "expiry_time": "2026-12-02T22:00:00.000Z",
+                "expiry_time": "2026-12-03T22:00:00.000Z",
                 "status": "AVAILABLE",
                 "claimed_by": None,
                 "created_at": "2026-11-29T11:00:00.000Z",
             },
+            {
+                "donation_id": "demo-3",
+                "donor_name": "Green Valley Farm",
+                "food_name": "Organic Tomatoes & Greens",
+                "category": "Produce",
+                "quantity": 40,
+                "location": "East Market Pavilion",
+                "expiry_time": "2026-12-06T15:00:00.000Z",
+                "status": "AVAILABLE",
+                "claimed_by": None,
+                "created_at": "2026-11-29T12:00:00.000Z",
+            }
         ]
         save_donations(samples)
 
-    print(f"🚀 SurplusSync Local Backend Server running on http://localhost:{PORT}")
-    print(f"   API endpoints ready:")
-    print(f"   - GET   http://localhost:{PORT}/donations")
-    print(f"   - POST  http://localhost:{PORT}/donations")
-    print(f"   - POST  http://localhost:{PORT}/donations/<id>/claim")
-    print(f"   - GET   http://localhost:{PORT}/metrics")
-    print(f"   CORS is enabled for all origins.")
+    print("=" * 60)
+    print(f"🚀 SurplusSync Web App & Backend running on http://localhost:{PORT}")
+    print("=" * 60)
+    print("👉 Open http://localhost:5000 in your browser to view the modern website!")
+    print("   APIs ready:")
+    print("   - GET    /donations")
+    print("   - POST   /donations")
+    print("   - POST   /donations/<id>/claim")
+    print("   - GET    /metrics")
+    print("=" * 60)
 
     with socketserver.TCPServer(("", PORT), SurplusSyncHandler) as httpd:
         httpd.serve_forever()
