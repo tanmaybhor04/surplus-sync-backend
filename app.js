@@ -8,8 +8,8 @@
 // =========================================================================
 // Automatically selects current origin if running on local_server.py (port 5000),
 // or defaults to http://localhost:5000 for local dev.
-// When deployed to AWS production, replace this with your AWS API Gateway URL.
-const AWS_API_GATEWAY_URL = ""; // e.g. "https://xxxxxx.execute-api.us-east-1.amazonaws.com/Prod"
+// Automatically configured with your deployed AWS API Gateway endpoint:
+const AWS_API_GATEWAY_URL = "https://ekbj8wfsea.execute-api.ap-south-1.amazonaws.com/Prod";
 
 const API_BASE_URL = AWS_API_GATEWAY_URL
     ? AWS_API_GATEWAY_URL.replace(/\/$/, "")
