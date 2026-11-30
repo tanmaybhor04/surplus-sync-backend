@@ -1,124 +1,97 @@
-# SurplusSync Backend (AWS Lambda + Amazon DynamoDB + API Gateway)
+# SurplusSync — Smart Food Rescue Network
+Full-Stack Food Donation Platform (AWS Serverless Backend + Modern Connected Frontend)
 
-This repository contains the backend for **SurplusSync: Smart Food Rescue Network** designed for Person 3 & the Hackathon team.
+![SurplusSync Platform](https://img.shields.io/badge/Status-Connected-emerald)
+![AWS Serverless](https://img.shields.io/badge/AWS-Lambda%20%7C%20DynamoDB%20%7C%20API%20Gateway-orange)
+![Frontend](https://img.shields.io/badge/Frontend-HTML5%20%7C%20CSS3%20%7C%20Vanilla%20JS-blue)
 
 ---
 
-## 📁 Project Structure
+## 🌟 Key Features
+
+- **Real-Time Surplus Listings**: Browse active food donations with live countdown timers (*"Expires in 2h 45m"*).
+- **Interactive Claim System**: Verified NGOs can claim surplus food atomically with one click.
+- **Instant Food Lister**: Restaurants, bakeries, and cafeterias can publish surplus meals with auto-expiry calculation.
+- **Food Waste Intelligence Dashboard**: Real-time tracking of meals rescued, solid food weight salvaged, carbon avoided (kg CO₂), and community cost savings.
+- **AWS Serverless Architecture**: Powered by Python AWS Lambda handlers, Amazon DynamoDB atomic updates, API Gateway, and optional SNS alerts.
+
+---
+
+## 📁 Repository Structure
 
 ```text
 surplus-sync-backend/
+├── index.html                 # Modern, polished SurplusSync frontend
+├── style.css                  # Responsive design system & micro-interactions
+├── app.js                     # Frontend API client connected to backend
 ├── lambda_function.py         # Production AWS Lambda handler (DynamoDB + SNS + CORS)
-├── local_server.py            # Local zero-dependency Python REST server for instant testing
+├── local_server.py            # Local zero-dependency Python Full-Stack server
+├── local_donations_db.json    # Local JSON database for instant offline testing
 ├── template.yaml              # AWS SAM / CloudFormation Infrastructure-as-Code
 ├── requirements.txt           # Python dependencies (boto3)
-├── frontend_integration/
-│   └── app_api_connected.js   # Ready-to-use updated app.js for the frontend
-└── README.md                  # Complete deployment & connection guide
+└── README.md                  # Complete deployment & connection documentation
 ```
 
 ---
 
-## ⚡ 1. Quick Start: Test Locally in 10 Seconds
+## ⚡ 1. Run the Entire Full-Stack App Locally (1 Step)
 
-You can test the entire backend locally without needing an active AWS account:
+Open your terminal or PowerShell and run:
 
 ```bash
 python local_server.py
 ```
 
-- Server runs at: `http://localhost:5000`
-- Seeded with sample food donations.
-- All endpoints (`GET /donations`, `POST /donations`, `POST /donations/<id>/claim`, `GET /metrics`) are ready and CORS-enabled.
+Then open your browser to:
+👉 **[http://localhost:5000](http://localhost:5000)**
+
+The entire application will load with:
+- Live sample donations
+- Real-time claiming modal
+- Donation listing form
+- Impact counters & category filters
 
 ---
 
-## 🚀 2. Deploy to AWS
+## 🚀 2. Deploy Frontend to Netlify
 
-### Option A: Using AWS SAM CLI (Recommended & Automated)
+You can deploy the modern frontend to Netlify in 30 seconds:
 
-If you have the AWS CLI and SAM CLI installed:
+### Method A: Netlify Drag & Drop (Fastest)
+1. Go to **[app.netlify.com/drop](https://app.netlify.com/drop)**.
+2. Drag and drop the `surplus-sync-backend` folder (or select `index.html`, `style.css`, `app.js`).
+3. Netlify will deploy it instantly to a live `.netlify.app` URL!
 
+### Method B: Connect GitHub to Netlify
+1. Log in to Netlify > **Add new site > Import an existing project > GitHub**.
+2. Select repository: `tanmaybhor04/surplus-sync-backend`.
+3. Publish directory: leave as root `/` (or `.`).
+4. Click **Deploy**. Netlify will automatically update whenever you push to GitHub!
+
+---
+
+## ☁️ 3. Deploy Backend to AWS
+
+### Option A: Using AWS SAM CLI (Automated)
 ```bash
-cd surplus-sync-backend
 sam build
 sam deploy --guided
 ```
 
-SAM will automatically:
-1. Create the DynamoDB table `SurplusSyncDonations`
-2. Create the SNS topic `SurplusSync-Donation-Alerts`
-3. Deploy the Python 3.11 Lambda function with required IAM policies
-4. Create the API Gateway with CORS enabled
-5. Output your live **`ApiUrl`** (e.g. `https://xxxxxx.execute-api.us-east-1.amazonaws.com/Prod`)
+### Option B: AWS Management Console (Manual)
+1. **DynamoDB**: Create table `SurplusSyncDonations` with partition key `donation_id` (String).
+2. **Lambda**: Create function `SurplusSyncFunction` with Python 3.11, paste `lambda_function.py`, and assign `AmazonDynamoDBFullAccess` IAM policy.
+3. **API Gateway**: Create HTTP API, connect route `ANY /{proxy+}` to `SurplusSyncFunction`, and enable CORS (`*`).
+4. Copy the **Invoke URL** and paste it into `app.js` at line 12:
+   ```javascript
+   const AWS_API_GATEWAY_URL = "https://<your-api-id>.execute-api.us-east-1.amazonaws.com/Prod";
+   ```
 
 ---
 
-### Option B: Using AWS Management Console (Manual Step-by-Step)
+## 👥 Hackathon Team Roles & Responsibilities
 
-#### Step 1: Create DynamoDB Table
-1. Go to **AWS Console > DynamoDB > Create Table**.
-2. **Table name:** `SurplusSyncDonations`
-3. **Partition key (Primary Key):** `donation_id` (Type: `String`)
-4. Table settings: **On-demand** (Free Tier eligible).
-5. Click **Create table**.
-
-#### Step 2: Create Lambda Function
-1. Go to **AWS Console > Lambda > Create function**.
-2. **Function name:** `SurplusSyncFunction`
-3. **Runtime:** `Python 3.11` (or 3.10/3.12).
-4. Click **Create function**.
-5. Copy the code from `lambda_function.py` and paste it into the code editor (`lambda_function.py`).
-6. Click **Deploy**.
-7. Go to **Configuration > Permissions** > Click the Role name under Execution role.
-8. Attach policy: `AmazonDynamoDBFullAccess` (and optionally `AmazonSNSFullAccess`).
-9. Under **Configuration > Environment variables**, add:
-   - `DYNAMODB_TABLE`: `SurplusSyncDonations`
-
-#### Step 3: Create API Gateway
-1. Go to **AWS Console > API Gateway > Create API**.
-2. Choose **HTTP API** (fastest & easiest) or **REST API** > Click **Build**.
-3. Under Integrations, choose **Lambda** and select `SurplusSyncFunction`.
-4. API Name: `SurplusSyncAPI`.
-5. Configure Routes:
-   - `ANY /{proxy+}` -> `SurplusSyncFunction`
-   - Or configure:
-     - `GET /donations`
-     - `POST /donations`
-     - `ANY /donations/{id}/claim`
-     - `GET /metrics`
-6. Under **CORS**, enable:
-   - Access-Control-Allow-Origin: `*`
-   - Access-Control-Allow-Methods: `GET, POST, PATCH, PUT, DELETE, OPTIONS`
-   - Access-Control-Allow-Headers: `*`
-7. Click **Deploy** to stage `$default` or `Prod`.
-8. Copy your **Invoke URL** (e.g., `https://abc123xyz.execute-api.us-east-1.amazonaws.com`).
-
----
-
-## 🔗 3. Connecting Backend to Frontend (`surplusssync.netlify.app`)
-
-Currently, the frontend uses temporary client-side Supabase credentials. Follow these 2 simple steps to switch it to your Python backend:
-
-### Step 1: Update `index.html`
-Remove or comment out the Supabase CDN script in `index.html`:
-```html
-<!-- REMOVE OR COMMENT OUT THIS LINE: -->
-<!-- <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script> -->
-
-<script src="app.js"></script>
-```
-
-### Step 2: Update `app.js`
-Replace the contents of `app.js` with `frontend_integration/app_api_connected.js`!
-
-Change line 12:
-```javascript
-// For local testing:
-const API_BASE_URL = "http://localhost:5000";
-
-// For live AWS production:
-// const API_BASE_URL = "https://<your-api-id>.execute-api.<region>.amazonaws.com/Prod";
-```
-
-Push to your GitHub repository or re-deploy to Netlify, and your frontend will be connected to your AWS backend.
+- **Person 1 (Architecture & Coordination)**: System design, slides & presentation.
+- **Person 2 (Frontend Interface)**: UI/UX layout, forms, responsive styling (`index.html`, `style.css`).
+- **Person 3 (AWS Backend)**: Python Lambda, DynamoDB atomic claiming, API Gateway, SNS alerts (`lambda_function.py`, `local_server.py`).
+- **Person 4 (Dashboard & Intelligence)**: Food waste impact counters, expiry sorting, and notification delivery.
