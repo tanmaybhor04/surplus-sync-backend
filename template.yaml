@@ -50,6 +50,11 @@ Resources:
         - SNSPublishMessagePolicy:
             TopicName: !GetAtt DonationAlertsTopic.TopicName
       Events:
+        Root:
+          Type: Api
+          Properties:
+            Path: /
+            Method: GET
         GetAllDonations:
           Type: Api
           Properties:
